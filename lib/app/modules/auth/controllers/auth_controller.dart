@@ -13,7 +13,8 @@ class AuthController extends GetxController {
   // =========================
 
   // emulator android
-  final String baseUrl = "http://10.0.2.2:5000/api/auth";
+  // final String baseUrl = "http://10.0.2.2:5000/api/auth";
+  final String baseUrl = "http://127.0.0.1:5000/api/auth";
 
   // kalau real device pakai:
   // final String baseUrl = "http://192.168.1.xxx:5000/api/auth";

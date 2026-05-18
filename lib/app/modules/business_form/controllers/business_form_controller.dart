@@ -6,14 +6,22 @@ import '../../../data/services/analyze_service.dart';
 
 class BusinessFormController extends GetxController {
 
+  // =========================
+  // CATEGORY
+  // =========================
   var selectedCategory = 'Kuliner'.obs;
 
+  // =========================
   // MULTIPLE IMAGE
+  // =========================
   var selectedImages = <String>[].obs;
 
   var isLoadingImage = false.obs;
   var isSubmitting = false.obs;
 
+  // =========================
+  // MODAL
+  // =========================
   late TextEditingController modalController;
 
   final ImagePicker _picker = ImagePicker();
@@ -23,6 +31,7 @@ class BusinessFormController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+
     modalController = TextEditingController(
       text: "50000000",
     );
@@ -35,7 +44,7 @@ class BusinessFormController extends GetxController {
   }
 
   // =========================
-  // PICK MULTIPLE IMAGE
+  // PICK IMAGE
   // =========================
   Future<void> pickImage(ImageSource source) async {
 
@@ -43,25 +52,64 @@ class BusinessFormController extends GetxController {
 
       isLoadingImage.value = true;
 
-      final XFile? image = await _picker.pickImage(
-        source: source,
-        imageQuality: 80,
-      );
+      // =========================
+      // CAMERA
+      // =========================
+      if (source == ImageSource.camera) {
 
-      if (image != null) {
+        final XFile? image = await _picker.pickImage(
+          source: ImageSource.camera,
+          imageQuality: 80,
+        );
 
-        // maksimal 3 foto
-        if (selectedImages.length >= 3) {
+        if (image != null) {
 
-          Get.snackbar(
-            "Info",
-            "Maksimal 3 foto",
-          );
+          if (selectedImages.length >= 3) {
 
-          return;
+            Get.snackbar(
+              "Info",
+              "Maksimal 3 foto",
+            );
+
+            return;
+          }
+
+          selectedImages.add(image.path);
         }
+      }
 
-        selectedImages.add(image.path);
+      // =========================
+      // GALLERY MULTIPLE
+      // =========================
+      else {
+
+        final List<XFile> images =
+            await _picker.pickMultiImage(
+          imageQuality: 80,
+        );
+
+        if (images.isNotEmpty) {
+
+          int remaining =
+              3 - selectedImages.length;
+
+          if (remaining <= 0) {
+
+            Get.snackbar(
+              "Info",
+              "Maksimal 3 foto",
+            );
+
+            return;
+          }
+
+          selectedImages.addAll(
+            images
+                .take(remaining)
+                .map((e) => e.path)
+                .toList(),
+          );
+        }
       }
 
     } catch (e) {
@@ -70,6 +118,8 @@ class BusinessFormController extends GetxController {
         "Error",
         "Gagal mengambil gambar",
       );
+
+      print(e);
 
     } finally {
 
@@ -81,6 +131,7 @@ class BusinessFormController extends GetxController {
   // REMOVE IMAGE
   // =========================
   void removeImage(int index) {
+
     selectedImages.removeAt(index);
   }
 
@@ -97,19 +148,34 @@ class BusinessFormController extends GetxController {
 
       isSubmitting.value = true;
 
-      // ambil token login
-      String token = Get.arguments['token'];
+      // =========================
+      // TOKEN LOGIN
+      // =========================
+      String token =
+          Get.arguments['token'];
 
-      final response = await _analyzeService.analyzeLocation(
+      final response =
+          await _analyzeService.analyzeLocation(
+
         token: token,
+
         category: selectedCategory.value,
+
         capital: modalController.text,
+
         latitude: latitude,
+
         longitude: longitude,
+
         address: address,
+
+        // multiple image
         photoPaths: selectedImages,
       );
 
+      // =========================
+      // SUCCESS
+      // =========================
       if (response.statusCode == 201) {
 
         Get.snackbar(
@@ -118,7 +184,6 @@ class BusinessFormController extends GetxController {
         );
 
         print(response.data);
-
       }
 
     } catch (e) {
